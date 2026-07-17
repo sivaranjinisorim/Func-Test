@@ -5,13 +5,12 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 3000,
     watch: {
       ignored: ['**/playwright-report/**', '**/test-results/**'],
     },
     proxy: {
       '/api': {
-        target: 'http://localhost:8090',
+        target: 'http://127.0.0.1:8000',
         changeOrigin: true,
         ws: true,
         timeout: 300000,

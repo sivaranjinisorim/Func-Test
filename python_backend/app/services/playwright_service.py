@@ -104,6 +104,31 @@ class PlaywrightService:
         # Mark as running
         self._results[repo_name] = {**detection, "status": "RUNNING"}
 
+        # Ensure project runner is active before executing E2E tests
+        from app.services.project_runner_service import project_runner_service
+        run_status = project_runner_service.runs.get(repo_name, {}).get("status")
+        if run_status not in ("RUNNING", "RUNNING_API", "STARTING"):
+            print(f"[Playwright Service] Project '{repo_name}' is not running. Starting it automatically...")
+            await project_runner_service.start_project(repo_name)
+            
+        # Wait for the project runner to start successfully (up to 300 seconds)
+        start_time = asyncio.get_event_loop().time()
+        while asyncio.get_event_loop().time() - start_time < 300:
+            current_status = project_runner_service.runs.get(repo_name, {}).get("status")
+            if current_status in ("RUNNING", "RUNNING_API"):
+                break
+            if current_status == "FAILED":
+                reason = project_runner_service.runs.get(repo_name, {}).get("error_reason") or "Project startup failed."
+                result = self._error(f"E2E Testing aborted: {reason}")
+                self._results[repo_name] = result
+                return result
+            await asyncio.sleep(2)
+            
+        if project_runner_service.runs.get(repo_name, {}).get("status") == "STARTING":
+            result = self._error("E2E Testing aborted: Project runner startup timed out after 300 seconds.")
+            self._results[repo_name] = result
+            return result
+
         try:
             result = await self._execute_tests(repo_name, project_dir, base_url)
         except Exception as exc:

@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { 
   Home, RefreshCw, Box, Search, Play, FileText, CheckCircle, Clock, Database, Layers, ArrowRight,
   Shield, Code, Link, Cpu, BarChart, ExternalLink, Moon, Sun, 
-  Settings as SettingsIcon, LogOut, Check, ChevronDown, Download, AlertCircle, X, CheckSquare, Sparkles, Server, Map, GitMerge, List, BookOpen, Key, Eye, Layout, File, Target, FlaskConical 
+  Settings as SettingsIcon, LogOut, Check, ChevronDown, Download, AlertCircle, X, CheckSquare, Sparkles, Server, Map, GitMerge, List, BookOpen, Key, Eye, Layout, File, Target, FlaskConical,
+  ChevronRight, Lock, Menu, Bell, HelpCircle, Headset
 } from 'lucide-react';
 import { getStatus, getWorkflowStatus, getSession } from './api';
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
@@ -60,8 +61,18 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [darkMode, setDarkMode] = useState(true);
 
-  const [sessionId, setSessionId] = useState(null);
+  const [sessionId, setSessionId] = useState(() => localStorage.getItem('assistant_session_id') || null);
   const [sessionData, setSessionData] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    if (sessionId) {
+      localStorage.setItem('assistant_session_id', sessionId);
+    } else {
+      localStorage.removeItem('assistant_session_id');
+    }
+  }, [sessionId]);
 
   // Repository Analysis Page states
   const [analysisResult, setAnalysisResult] = useState(null);
@@ -198,13 +209,13 @@ export default function App() {
   const total = applied + failed + inProgress;
   const successRate = total > 0 ? Math.round((applied / total) * 100) : 0;
 
-  // Wizard Nodes
-  const wizardNodes = [
-    { id: 'dashboard', label: 'Connect', icon: <Home size={18} /> },
-    { id: 'discovery', label: 'Discovery', icon: <Search size={18} /> },
-    { id: 'test-recommendation', label: 'Strategies', icon: <FlaskConical size={18} /> },
-    { id: 'results', label: 'Testing', icon: <Layers size={18} /> },
-    { id: 'summary', label: 'Summary', icon: <FileText size={18} /> }
+  const sidebarItems = [
+    { id: 'dashboard', label: 'Connect Repository', number: 1 },
+    { id: 'discovery', label: 'Project Discovery', number: 2 },
+    { id: 'test-recommendation', label: 'Testing Strategy', number: 3 },
+    { id: 'testing', label: 'Execute Tests', number: 4 },
+    { id: 'results', label: 'Test Results', number: 5 },
+    { id: 'summary', label: 'Reports & Downloads', number: 6 }
   ];
 
   const renderContent = () => {
@@ -217,6 +228,7 @@ export default function App() {
             setAnalysisResult={setAnalysisResult}
             sessionId={sessionId}
             setSessionId={setSessionId}
+            analysisRepoUrl={analysisRepoUrl}
           />
         </div>
         <div className={activeTab === 'settings' ? 'block h-full w-full' : 'hidden'}>
@@ -277,118 +289,116 @@ export default function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-[#F7F8FC] font-sans text-[#101828] overflow-hidden">
+    <div className="flex h-screen bg-[#F9FAFB] font-sans text-[#111827] overflow-hidden">
       
-      {/* ── TOP HEADER ── */}
-      <header className="bg-white border-b border-[#EAECF0] relative z-20 flex-shrink-0">
-        <div className="w-full px-8 py-4 flex items-center justify-between h-[80px]">
-          <div className="flex items-center gap-4">
-            <div className="p-2.5 bg-gradient-to-br from-[#5B5FF6] to-[#7B61FF] rounded-xl text-white shadow-soft">
-              <Sparkles size={28} />
-            </div>
-            <div>
-              <h1 className="font-extrabold text-3xl text-[#101828] leading-tight tracking-tight">PROVA</h1>
-            </div>
+      {/* ── LEFT VERTICAL SIDEBAR ── */}
+      <aside className="w-[280px] bg-white border-r border-[#F3F4F6] flex flex-col flex-shrink-0 z-20 shadow-sm relative">
+        <div className="h-[90px] px-8 flex items-center gap-3">
+          <div className="text-[#5C36E0]">
+            <Sparkles size={32} strokeWidth={2.5} />
           </div>
-          
-          <div className="flex items-center gap-5">
-          <button 
-            onClick={() => setActiveTab('settings')}
-            className={`text-[#667085] hover:text-[#5B5FF6] transition-colors p-1 flex items-center gap-1 text-sm font-medium ${activeTab === 'settings' ? 'text-[#5B5FF6]' : ''}`}
-            title="Settings"
-          >
-            <SettingsIcon size={18} />
-          </button>
-          
-          <div className="h-8 w-[1px] bg-[#EAECF0] mx-1"></div>
-          
-          <div className="flex items-center gap-3 cursor-pointer">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-r from-[#A5B4FC] to-[#818CF8] flex items-center justify-center text-white font-bold text-sm shadow-sm uppercase">
-              {currentUser ? currentUser.substring(0, 2) : 'U'}
-            </div>
-            <div className="hidden md:block">
-              <p className="text-sm font-semibold text-[#101828] leading-tight capitalize">{currentUser || 'User'}</p>
-              <p className="text-xs text-[#667085]">Admin</p>
-            </div>
+          <div>
+            <h1 className="font-extrabold text-[26px] tracking-tight text-[#0F172A] leading-none">PROVA</h1>
+            <p className="text-[12px] text-[#6B7280] font-medium mt-1 flex items-center gap-1">AI Testing Platform</p>
           </div>
         </div>
-        </div>
-      </header>
-
-      {/* Main View Container */}
-      <div className="flex flex-col flex-1 h-full overflow-y-auto">
         
-        {/* ── WORKFLOW WIZARD ── */}
-        <div className="bg-white border-b border-[#EAECF0] px-8 py-6 flex-shrink-0">
-          <div className="w-full">
-            <div className="flex items-center justify-between relative max-w-7xl mx-auto">
-              {/* Connector line behind nodes */}
-              <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-[#EAECF0] -translate-y-1/2 z-0" />
-              
-              {wizardNodes.map((node, index) => {
-                const isActive = activeTab === node.id;
-                // Basic logic: if index <= current active index, it's completed or current.
-                // Since activeTab might not be in wizard (like settings), we just use exact match for current.
-                const currentIndex = wizardNodes.findIndex(n => n.id === activeTab);
-                const isCompleted = index < currentIndex;
-                const isPending = index > currentIndex;
-                let isLocked = false;
-                let lockedReason = '';
-                if ((node.id === 'test-recommendation' || node.id === 'results') && !workflowState.analysisCompleted) {
-                  isLocked = true;
-                  lockedReason = 'Complete Repository Analysis before accessing Strategies.';
-                }
-                
-                let nodeStyle = {};
-                let iconStyle = {};
-                if (isActive) {
-                  nodeStyle = { background: 'linear-gradient(135deg, #5B5FF6, #7B61FF)', color: 'white', border: 'none' };
-                  iconStyle = { color: 'white' };
-                } else if (isCompleted) {
-                  nodeStyle = { background: '#12B76A', color: 'white', border: 'none' };
-                  iconStyle = { color: 'white' };
-                } else {
-                  nodeStyle = { background: '#F7F8FC', color: '#98A2B3', border: '1px solid #EAECF0' };
-                  iconStyle = { color: '#98A2B3' };
-                }
+        <nav className="flex-1 px-4 py-6 space-y-4 overflow-y-auto">
+          {sidebarItems.map((item, index) => {
+            const isActive = activeTab === item.id;
+            
+            let isLocked = false;
+            let lockedReason = '';
+            if ((item.id === 'test-recommendation' || item.id === 'testing' || item.id === 'results') && !workflowState.analysisCompleted) {
+              isLocked = true;
+              lockedReason = 'Complete Repository Analysis before accessing this phase.';
+            }
 
-                return (
-                  <div 
-                    key={node.id}
-                    onClick={() => {
-                      if (isLocked) {
-                        alert(lockedReason);
-                        return;
-                      }
-                      setActiveTab(node.id);
-                    }}
-                    className={`relative z-10 flex flex-col items-center gap-2 ${isLocked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer group'}`}
-                    title={isLocked ? lockedReason : ''}
-                  >
-                    <div 
-                      className={`w-12 h-12 rounded-full flex items-center justify-center shadow-sm transition-all ${!isLocked && 'group-hover:scale-110'}`}
-                      style={nodeStyle}
-                    >
-                      {node.icon}
-                    </div>
-                    <div className="text-center bg-white px-2 rounded flex flex-col items-center">
-                      <p className={`text-sm font-bold ${isActive ? 'text-[#101828]' : 'text-[#667085]'}`}>
-                        {node.label}
-                      </p>
-                      {isLocked && <div style={{ fontSize: 10, color: '#F04438' }}>Locked</div>}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  if (isLocked) {
+                    alert(lockedReason);
+                    return;
+                  }
+                  setActiveTab(item.id);
+                }}
+                title={isLocked ? lockedReason : ''}
+                disabled={isLocked}
+                className={`w-full flex items-center gap-4 px-4 py-4 rounded-xl text-[15px] font-bold transition-all
+                  ${isActive 
+                    ? 'bg-[#F5F3FF] text-[#5C36E0]' 
+                    : isLocked 
+                      ? 'text-[#9CA3AF] cursor-not-allowed opacity-60'
+                      : 'text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827]'
+                  }
+                `}
+              >
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-black ${isActive ? 'bg-[#5C36E0] text-white shadow-sm' : isLocked ? 'bg-[#E5E7EB] text-[#9CA3AF]' : 'bg-[#F3F4F6] text-[#4B5563]'}`}>
+                  {item.number}
+                </div>
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Need Help Card */}
+        <div className="p-6">
+          <div className="bg-[#F9FAFB] border border-[#F3F4F6] rounded-2xl p-5 shadow-sm">
+            <h3 className="text-[16px] font-bold text-[#111827] mb-2">Need Help?</h3>
+            <p className="text-[13px] text-[#6B7280] mb-4 leading-relaxed">
+              We're here to help you at every step.
+            </p>
+            <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-[#E5E7EB] rounded-xl text-[#5C36E0] text-sm font-bold shadow-sm hover:bg-[#F9FAFB] transition-colors">
+              <Headset size={16} /> Contact Support
+            </button>
           </div>
         </div>
+      </aside>
 
-        {/* ── DYNAMIC CONTENT AREA ── */}
-        <main className="px-4 md:px-8 p-8 w-full flex-1 flex flex-col">
-          {renderContent()}
+      {/* ── MAIN CONTENT AREA ── */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative bg-[#F9FAFB]">
+        
+        {/* ── TOP NAVIGATION ── */}
+        <header className="h-[90px] flex-shrink-0 bg-transparent px-8 flex items-center justify-end z-10 w-full">
+          <div className="flex items-center gap-6">
+            <button 
+              onClick={() => setActiveTab('settings')}
+              className={`p-2 rounded-full transition-colors text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827] ${activeTab === 'settings' ? 'text-[#5C36E0] bg-[#F5F3FF]' : ''}`}
+              title="Settings"
+            >
+              <SettingsIcon size={22} strokeWidth={2} />
+            </button>
+            
+            <div className="h-6 w-[1px] bg-[#E5E7EB]"></div>
+            
+            <div className="flex items-center gap-3 cursor-pointer group">
+              <div className="w-10 h-10 rounded-full bg-[#5C36E0] flex items-center justify-center text-white font-bold text-sm shadow-sm uppercase">
+                {currentUser ? currentUser.substring(0, 2) : 'A'}
+              </div>
+              <div className="hidden sm:flex flex-col">
+                <div className="flex items-center gap-2">
+                  <p className="text-[14px] font-bold text-[#111827] leading-none capitalize">{currentUser || 'Admin'}</p>
+                </div>
+                <div className="flex items-center gap-1 mt-1">
+                  <p className="text-[12px] text-[#6B7280] leading-none">Administrator</p>
+                  <ChevronDown size={14} className="text-[#6B7280] group-hover:text-[#111827]" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* ── DYNAMIC CONTENT ── */}
+        <main className="flex-1 overflow-y-auto bg-transparent flex flex-col relative px-8 pb-8">
+          <div className="flex-1 w-full flex flex-col">
+            {renderContent()}
+          </div>
         </main>
       </div>
+      
       <ChatbotWidget />
     </div>
   );
